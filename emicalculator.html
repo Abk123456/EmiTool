@@ -1,0 +1,800 @@
+
+<div id="backBtnContainer"></div>
+
+<div class="emi-app-wrapper">
+    <div class="emi-card">
+        <!-- Header -->
+        <div class="emi-header">
+            <div class="emi-icon-badge">📊</div>
+            <h2>EMI Calculator Pro</h2>
+            <p>Plan your loan repayment with real-time interest breakdown & schedules</p>
+        </div>
+
+        <!-- Loan Type Quick Presets -->
+        <div class="preset-pills">
+            <button class="preset-pill active" onclick="applyPreset('home', this)">🏠 Home Loan</button>
+            <button class="preset-pill" onclick="applyPreset('car', this)">🚗 Car Loan</button>
+            <button class="preset-pill" onclick="applyPreset('personal', this)">💼 Personal Loan</button>
+        </div>
+
+        <div class="emi-grid">
+            <!-- Left Panel: Inputs -->
+            <div class="emi-inputs-col">
+                <!-- Loan Amount -->
+                <div class="input-field-group">
+                    <div class="field-label-row">
+                        <label for="loanAmountInput">Loan Amount</label>
+                        <div class="input-currency-wrapper">
+                            <span class="currency-symbol">₹</span>
+                            <input type="number" id="loanAmountInput" min="10000" max="100000000" step="10000" value="2500000" oninput="syncInputs('amount')">
+                        </div>
+                    </div>
+                    <input type="range" id="loanAmountSlider" min="100000" max="10000000" step="50000" value="2500000" oninput="syncSliders('amount')">
+                    <div class="range-bounds">
+                        <span>₹1L</span>
+                        <span>₹1Cr</span>
+                    </div>
+                </div>
+
+                <!-- Interest Rate -->
+                <div class="input-field-group">
+                    <div class="field-label-row">
+                        <label for="interestRateInput">Interest Rate (p.a)</label>
+                        <div class="input-suffix-wrapper">
+                            <input type="number" id="interestRateInput" min="1" max="30" step="0.1" value="8.5" oninput="syncInputs('rate')">
+                            <span class="input-suffix">%</span>
+                        </div>
+                    </div>
+                    <input type="range" id="interestRateSlider" min="5" max="20" step="0.1" value="8.5" oninput="syncSliders('rate')">
+                    <div class="range-bounds">
+                        <span>5%</span>
+                        <span>20%</span>
+                    </div>
+                </div>
+
+                <!-- Loan Tenure -->
+                <div class="input-field-group">
+                    <div class="field-label-row">
+                        <label for="loanTenureInput">Loan Tenure</label>
+                        <div class="tenure-input-wrapper">
+                            <input type="number" id="loanTenureInput" min="1" max="30" value="15" oninput="syncInputs('tenure')">
+                            <div class="tenure-toggle-group">
+                                <button class="tenure-btn active" id="tenureYrBtn" onclick="setTenureType('yr')">Yr</button>
+                                <button class="tenure-btn" id="tenureMoBtn" onclick="setTenureType('mo')">Mo</button>
+                            </div>
+                        </div>
+                    </div>
+                    <input type="range" id="loanTenureSlider" min="1" max="30" step="1" value="15" oninput="syncSliders('tenure')">
+                    <div class="range-bounds" id="tenureBounds">
+                        <span>1 Yr</span>
+                        <span>30 Yrs</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Result & Donut Chart -->
+            <div class="emi-results-col">
+                <div class="emi-result-card">
+                    <div class="monthly-emi-box">
+                        <span class="emi-result-label">Monthly EMI</span>
+                        <div class="emi-result-value" id="monthlyEmiVal">₹24,619</div>
+                    </div>
+
+                    <!-- SVG Donut Chart -->
+                    <div class="chart-container">
+                        <svg viewBox="0 0 100 100" class="donut-svg">
+                            <circle class="donut-bg" cx="50" cy="50" r="38"></circle>
+                            <circle class="donut-segment" id="donutSegment" cx="50" cy="50" r="38" stroke-dasharray="0 238.76" stroke-dashoffset="0"></circle>
+                        </svg>
+                        <div class="chart-center-text">
+                            <span class="chart-total-title">Total</span>
+                            <span class="chart-total-amount" id="chartTotalVal">₹44.3L</span>
+                        </div>
+                    </div>
+
+                    <!-- Legend Metrics -->
+                    <div class="summary-metrics">
+                        <div class="metric-row">
+                            <div class="metric-indicator principal-bg"></div>
+                            <span class="metric-name">Principal Amount</span>
+                            <span class="metric-num" id="principalAmtVal">₹25,00,000</span>
+                        </div>
+                        <div class="metric-row">
+                            <div class="metric-indicator interest-bg"></div>
+                            <span class="metric-name">Total Interest</span>
+                            <span class="metric-num" id="interestAmtVal">₹19,31,439</span>
+                        </div>
+                        <div class="metric-row total-row">
+                            <div class="metric-indicator total-bg"></div>
+                            <span class="metric-name">Total Payable</span>
+                            <span class="metric-num" id="totalPayableVal">₹44,31,439</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Amortization Schedule Section -->
+        <div class="schedule-section">
+            <div class="schedule-header">
+                <h3>Repayment Schedule</h3>
+                <div class="view-toggle">
+                    <button class="view-btn active" id="viewYearlyBtn" onclick="setScheduleView('yearly')">Yearly</button>
+                    <button class="view-btn" id="viewMonthlyBtn" onclick="setScheduleView('monthly')">Monthly</button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="schedule-table">
+                    <thead>
+                        <tr>
+                            <th id="periodColHeader">Year</th>
+                            <th>Opening Balance</th>
+                            <th>EMI Paid</th>
+                            <th>Principal Paid</th>
+                            <th>Interest Paid</th>
+                            <th>Closing Balance</th>
+                        </tr>
+                    </thead>
+                    <tbody id="scheduleTableBody">
+                        <!-- Dynamic Amortization Rows -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scoped Styles -->
+    <style>
+        .emi-app-wrapper {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .emi-app-wrapper *,
+        .emi-app-wrapper *::before,
+        .emi-app-wrapper *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        .emi-card {
+            width: 100%;
+            max-width: 840px;
+            background: #ffffff;
+            border-radius: 24px;
+            padding: 32px 28px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08), 0 1px 3px rgba(0, 0, 0, 0.04);
+            border: 1px solid rgba(229, 231, 235, 0.8);
+        }
+
+        .emi-header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .emi-icon-badge {
+            width: 48px;
+            height: 48px;
+            background: #e0f2fe;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin: 0 auto 10px auto;
+            border: 1px solid #bae6fd;
+        }
+
+        .emi-header h2 {
+            font-size: 22px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 4px;
+        }
+
+        .emi-header p {
+            font-size: 13px;
+            color: #64748b;
+        }
+
+        /* Preset Pills */
+        .preset-pills {
+            display: flex;
+            justify-content: center;
+            gap: 8px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .preset-pill {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .preset-pill.active, .preset-pill:hover {
+            background: #2563eb;
+            color: #ffffff;
+            border-color: #2563eb;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+
+        /* Grid Layout */
+        .emi-grid {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 28px;
+            margin-bottom: 32px;
+        }
+
+        @media (max-width: 720px) {
+            .emi-grid {
+                grid-template-columns: 1fr;
+                gap: 24px;
+            }
+        }
+
+        /* Input Controls */
+        .emi-inputs-col {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .input-field-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .field-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .field-label-row label {
+            font-size: 13px;
+            font-weight: 600;
+            color: #334155;
+        }
+
+        .input-currency-wrapper, .input-suffix-wrapper, .tenure-input-wrapper {
+            display: flex;
+            align-items: center;
+            background: #f8fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 4px 8px;
+            transition: border-color 0.2s ease;
+        }
+
+        .input-currency-wrapper:focus-within, 
+        .input-suffix-wrapper:focus-within, 
+        .tenure-input-wrapper:focus-within {
+            border-color: #2563eb;
+            background: #ffffff;
+        }
+
+        .currency-symbol, .input-suffix {
+            font-size: 13px;
+            font-weight: 700;
+            color: #64748b;
+            padding: 0 4px;
+        }
+
+        .input-field-group input[type="number"] {
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 700;
+            color: #0f172a;
+            outline: none;
+            width: 110px;
+            text-align: right;
+
+            -moz-appearance: textfield;
+        }
+
+        .input-field-group input[type="number"]::-webkit-outer-spin-button,
+        .input-field-group input[type="number"]::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        .tenure-toggle-group {
+            display: flex;
+            background: #e2e8f0;
+            padding: 2px;
+            border-radius: 6px;
+            margin-left: 6px;
+        }
+
+        .tenure-btn {
+            border: none;
+            background: transparent;
+            padding: 4px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        .tenure-btn.active {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        .input-field-group input[type="range"] {
+            width: 100%;
+            height: 6px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            outline: none;
+            accent-color: #2563eb;
+            cursor: pointer;
+        }
+
+        .range-bounds {
+            display: flex;
+            justify-content: space-between;
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+        }
+
+        /* Results & Donut Chart */
+        .emi-results-col {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .emi-result-card {
+            background: linear-gradient(135deg, #f8fafc, #eff6ff);
+            border: 1px solid #dbeafe;
+            border-radius: 18px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            height: 100%;
+            justify-content: space-between;
+        }
+
+        .monthly-emi-box {
+            text-align: center;
+        }
+
+        .emi-result-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .emi-result-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: #2563eb;
+            line-height: 1.2;
+        }
+
+        /* Donut SVG */
+        .chart-container {
+            position: relative;
+            width: 150px;
+            height: 150px;
+            margin: 0 auto;
+        }
+
+        .donut-svg {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+            border-radius: 50%;
+        }
+
+        .donut-bg {
+            fill: none;
+            stroke: #2563eb; /* Principal Color */
+            stroke-width: 14;
+        }
+
+        .donut-segment {
+            fill: none;
+            stroke: #f59e0b; /* Interest Color */
+            stroke-width: 14;
+            transition: stroke-dasharray 0.4s ease;
+        }
+
+        .chart-center-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-total-title {
+            font-size: 10px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .chart-total-amount {
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        /* Summary Metrics */
+        .summary-metrics {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .metric-row {
+            display: flex;
+            align-items: center;
+            font-size: 12px;
+        }
+
+        .metric-indicator {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .principal-bg { background: #2563eb; }
+        .interest-bg { background: #f59e0b; }
+        .total-bg { background: #64748b; }
+
+        .metric-name {
+            color: #475569;
+            flex: 1;
+        }
+
+        .metric-num {
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .total-row {
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 6px;
+            margin-top: 2px;
+        }
+
+        /* Schedule Section */
+        .schedule-section {
+            border-top: 1px solid #e2e8f0;
+            padding-top: 24px;
+        }
+
+        .schedule-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+
+        .schedule-header h3 {
+            font-size: 16px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .view-toggle {
+            display: flex;
+            background: #f1f5f9;
+            padding: 3px;
+            border-radius: 8px;
+            gap: 2px;
+        }
+
+        .view-btn {
+            border: none;
+            background: transparent;
+            padding: 5px 12px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #64748b;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .view-btn.active {
+            background: #ffffff;
+            color: #2563eb;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+        }
+
+        /* Table */
+        .table-responsive {
+            max-height: 280px;
+            overflow-y: auto;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+        }
+
+        .schedule-table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            font-size: 12px;
+        }
+
+        .schedule-table th, .schedule-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .schedule-table th {
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+        .schedule-table th:first-child, .schedule-table td:first-child {
+            text-align: center;
+        }
+
+        .schedule-table tbody tr:hover {
+            background: #f0f9ff;
+        }
+    </style>
+
+    <!-- App Logic -->
+    <script>
+        let tenureType = 'yr'; // 'yr' or 'mo'
+        let scheduleView = 'yearly'; // 'yearly' or 'monthly'
+
+        const presets = {
+            home: { amount: 3500000, rate: 8.5, tenure: 20, type: 'yr' },
+            car: { amount: 800000, rate: 9.5, tenure: 5, type: 'yr' },
+            personal: { amount: 300000, rate: 12.5, tenure: 3, type: 'yr' }
+        };
+
+        function applyPreset(key, btn) {
+            document.querySelectorAll('.preset-pill').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            const p = presets[key];
+            document.getElementById('loanAmountInput').value = p.amount;
+            document.getElementById('loanAmountSlider').value = Math.min(p.amount, 10000000);
+
+            document.getElementById('interestRateInput').value = p.rate;
+            document.getElementById('interestRateSlider').value = p.rate;
+
+            tenureType = p.type;
+            updateTenureUI();
+            document.getElementById('loanTenureInput').value = p.tenure;
+            document.getElementById('loanTenureSlider').value = p.tenure;
+
+            calculateEMI();
+        }
+
+        function setTenureType(type) {
+            if (tenureType === type) return;
+            const input = document.getElementById('loanTenureInput');
+            let currentVal = parseFloat(input.value) || 1;
+
+            if (type === 'mo') {
+                currentVal = Math.min(currentVal * 12, 360);
+            } else {
+                currentVal = Math.max(Math.round(currentVal / 12), 1);
+            }
+
+            tenureType = type;
+            updateTenureUI();
+            input.value = currentVal;
+            syncInputs('tenure');
+        }
+
+        function updateTenureUI() {
+            const yrBtn = document.getElementById('tenureYrBtn');
+            const moBtn = document.getElementById('tenureMoBtn');
+            const slider = document.getElementById('loanTenureSlider');
+            const bounds = document.getElementById('tenureBounds');
+
+            if (tenureType === 'yr') {
+                yrBtn.classList.add('active');
+                moBtn.classList.remove('active');
+                slider.min = 1;
+                slider.max = 30;
+                bounds.innerHTML = '<span>1 Yr</span><span>30 Yrs</span>';
+            } else {
+                moBtn.classList.add('active');
+                yrBtn.classList.remove('active');
+                slider.min = 6;
+                slider.max = 360;
+                bounds.innerHTML = '<span>6 Mo</span><span>360 Mo</span>';
+            }
+        }
+
+        function syncInputs(type) {
+            if (type === 'amount') {
+                const val = document.getElementById('loanAmountInput').value;
+                document.getElementById('loanAmountSlider').value = Math.min(val, 10000000);
+            } else if (type === 'rate') {
+                const val = document.getElementById('interestRateInput').value;
+                document.getElementById('interestRateSlider').value = Math.min(val, 20);
+            } else if (type === 'tenure') {
+                const val = document.getElementById('loanTenureInput').value;
+                document.getElementById('loanTenureSlider').value = val;
+            }
+            calculateEMI();
+        }
+
+        function syncSliders(type) {
+            if (type === 'amount') {
+                document.getElementById('loanAmountInput').value = document.getElementById('loanAmountSlider').value;
+            } else if (type === 'rate') {
+                document.getElementById('interestRateInput').value = document.getElementById('interestRateSlider').value;
+            } else if (type === 'tenure') {
+                document.getElementById('loanTenureInput').value = document.getElementById('loanTenureSlider').value;
+            }
+            calculateEMI();
+        }
+
+        function formatCurrency(num) {
+            return '₹' + Math.round(num).toLocaleString('en-IN');
+        }
+
+        function formatCompact(num) {
+            if (num >= 10000007) return '₹' + (num / 10000000).toFixed(1) + 'Cr';
+            if (num >= 100000) return '₹' + (num / 100000).toFixed(1) + 'L';
+            if (num >= 1000) return '₹' + (num / 1000).toFixed(0) + 'k';
+            return '₹' + Math.round(num);
+        }
+
+        function calculateEMI() {
+            const P = parseFloat(document.getElementById('loanAmountInput').value) || 0;
+            const annualRate = parseFloat(document.getElementById('interestRateInput').value) || 0;
+            const tenureVal = parseFloat(document.getElementById('loanTenureInput').value) || 0;
+
+            const N = tenureType === 'yr' ? tenureVal * 12 : tenureVal;
+            const R = (annualRate / 12) / 100;
+
+            if (P <= 0 || N <= 0 || R <= 0) {
+                renderEmpty();
+                return;
+            }
+
+            // Monthly EMI formula = [P x R x (1+R)^N]/[(1+R)^N-1]
+            const emi = (P * R * Math.pow(1 + R, N)) / (Math.pow(1 + R, N) - 1);
+            const totalPayable = emi * N;
+            const totalInterest = totalPayable - P;
+
+            // DOM Updates
+            document.getElementById('monthlyEmiVal').innerText = formatCurrency(emi);
+            document.getElementById('principalAmtVal').innerText = formatCurrency(P);
+            document.getElementById('interestAmtVal').innerText = formatCurrency(totalInterest);
+            document.getElementById('totalPayableVal').innerText = formatCurrency(totalPayable);
+            document.getElementById('chartTotalVal').innerText = formatCompact(totalPayable);
+
+            // Update SVG Donut Segment
+            // Circle Circumference = 2 * PI * r = 2 * PI * 38 ≈ 238.76
+            const circumference = 238.76;
+            const interestRatio = totalInterest / totalPayable;
+            const strokeDash = interestRatio * circumference;
+            const donutSeg = document.getElementById('donutSegment');
+
+            donutSeg.style.strokeDasharray = `${strokeDash} ${circumference}`;
+
+            renderAmortizationTable(P, R, N, emi);
+        }
+
+        function setScheduleView(view) {
+            scheduleView = view;
+            document.getElementById('viewYearlyBtn').classList.toggle('active', view === 'yearly');
+            document.getElementById('viewMonthlyBtn').classList.toggle('active', view === 'monthly');
+            document.getElementById('periodColHeader').innerText = view === 'yearly' ? 'Year' : 'Month';
+            calculateEMI();
+        }
+
+        function renderAmortizationTable(P, R, N, emi) {
+            const tbody = document.getElementById('scheduleTableBody');
+            tbody.innerHTML = '';
+
+            let currentBalance = P;
+            let yearOpening = P;
+            let yearPrincipal = 0;
+            let yearInterest = 0;
+            let currentYear = 1;
+
+            for (let m = 1; m <= N; m++) {
+                const interestForMonth = currentBalance * R;
+                const principalForMonth = emi - interestForMonth;
+                const closingBalance = Math.max(0, currentBalance - principalForMonth);
+
+                yearPrincipal += principalForMonth;
+                yearInterest += interestForMonth;
+
+                if (scheduleView === 'monthly') {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>${m}</td>
+                        <td>${formatCurrency(currentBalance)}</td>
+                        <td>${formatCurrency(emi)}</td>
+                        <td>${formatCurrency(principalForMonth)}</td>
+                        <td>${formatCurrency(interestForMonth)}</td>
+                        <td>${formatCurrency(closingBalance)}</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+
+                currentBalance = closingBalance;
+
+                // Push yearly summary row
+                if (m % 12 === 0 || m === N) {
+                    if (scheduleView === 'yearly') {
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${currentYear}</td>
+                            <td>${formatCurrency(yearOpening)}</td>
+                            <td>${formatCurrency(yearPrincipal + yearInterest)}</td>
+                            <td>${formatCurrency(yearPrincipal)}</td>
+                            <td>${formatCurrency(yearInterest)}</td>
+                            <td>${formatCurrency(currentBalance)}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    }
+                    yearOpening = currentBalance;
+                    yearPrincipal = 0;
+                    yearInterest = 0;
+                    currentYear++;
+                }
+            }
+        }
+
+        function renderEmpty() {
+            document.getElementById('monthlyEmiVal').innerText = '₹0';
+            document.getElementById('principalAmtVal').innerText = '₹0';
+            document.getElementById('interestAmtVal').innerText = '₹0';
+            document.getElementById('totalPayableVal').innerText = '₹0';
+            document.getElementById('chartTotalVal').innerText = '₹0';
+            document.getElementById('donutSegment').style.strokeDasharray = '0 238.76';
+            document.getElementById('scheduleTableBody').innerHTML = '';
+        }
+
+        // Initialize Calculation
+        calculateEMI();
+    </script>
+</div>
+
+<script src="./Assets/ArithmeticService.js"></script>
+
+
+<script>
+  const service = new ArithmeticService();
+  service.renderToDiv({
+    pageUrl: "./Assets/BackButton.html",
+    elementId: "backBtnSection",
+    targetDivId: "backBtnContainer",
+    styleId: "back-button-styles",
+  });
+</script>

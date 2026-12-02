@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Currency Converter</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Arial,sans-serif;
+}
+
+body{
+    background:linear-gradient(135deg,#1e3c72,#2a5298);
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+}
+
+.container{
+    background:white;
+    width:400px;
+    padding:30px;
+    border-radius:15px;
+    box-shadow:0 10px 30px rgba(0,0,0,.2);
+}
+
+h2{
+    text-align:center;
+    margin-bottom:20px;
+    color:#333;
+}
+
+.input-group{
+    margin-bottom:15px;
+}
+
+label{
+    display:block;
+    margin-bottom:5px;
+    font-weight:bold;
+}
+
+input,
+select{
+    width:100%;
+    padding:12px;
+    border:1px solid #ddd;
+    border-radius:8px;
+}
+
+button{
+    width:100%;
+    padding:12px;
+    border:none;
+    background:#2a5298;
+    color:white;
+    font-size:16px;
+    border-radius:8px;
+    cursor:pointer;
+}
+
+button:hover{
+    background:#1e3c72;
+}
+
+.result{
+    margin-top:20px;
+    text-align:center;
+    font-size:22px;
+    font-weight:bold;
+    color:#28a745;
+}
+</style>
+<style>
+    .btnFloatButton{
+            position: absolute;
+    left: 5px;
+    top: 0px;
+}
+    
+</style>
+</head>
+<body>
+
+
+<div class="btnFloatButton">
+
+    <div id="backBtnContainer"></div>
+</div>
+
+
+<div class="container">
+
+    <h2>💱 Currency Converter</h2>
+
+    <div class="input-group">
+        <label>Amount</label>
+        <input type="number" id="amount" value="1">
+    </div>
+
+    <div class="input-group">
+        <label>From</label>
+        <select id="from">
+            <option value="USD">USD</option>
+            <option value="INR">INR</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+        </select>
+    </div>
+
+    <div class="input-group">
+        <label>To</label>
+        <select id="to">
+            <option value="INR">INR</option>
+            <option value="USD">USD</option>
+            <option value="EUR">EUR</option>
+            <option value="GBP">GBP</option>
+        </select>
+    </div>
+
+    <button onclick="convertCurrency()">
+        Convert
+    </button>
+
+    <div class="result" id="result">
+        Result will appear here
+    </div>
+
+</div>
+
+<script>
+const rates = {
+    USD: 1,
+    INR: 83,
+    EUR: 0.92,
+    GBP: 0.79
+};
+
+function convertCurrency(){
+
+    let amount =
+        parseFloat(document.getElementById("amount").value);
+
+    let from =
+        document.getElementById("from").value;
+
+    let to =
+        document.getElementById("to").value;
+
+    let usdAmount =
+        amount / rates[from];
+
+    let converted =
+        usdAmount * rates[to];
+
+    document.getElementById("result").innerHTML =
+        amount + " " + from +
+        " = " +
+        converted.toFixed(2) +
+        " " + to;
+}
+</script>
+
+<script src="./Assets/ArithmeticService.js"></script>
+
+
+<script>
+  const service = new ArithmeticService();
+  service.renderToDiv({
+    pageUrl: "./Assets/BackButton.html",
+    elementId: "backBtnSection",
+    targetDivId: "backBtnContainer",
+    styleId: "back-button-styles",
+  });
+</script>
+
+</body>
+</html>

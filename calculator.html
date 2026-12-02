@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Modern Calculator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+    /* Wrapper Class for App Reset & Font Baseline without Universal (*) or Body Selectors */
+    .calc-app-wrapper {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      box-sizing: border-box;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .calc-app-wrapper div,
+    .calc-app-wrapper button,
+    .calc-app-wrapper input,
+    .calc-app-wrapper i {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* Glassmorphism Outer Container */
+    .calc-card {
+      background: rgba(30, 41, 59, 0.85);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6), 
+                  0 0 0 1px rgba(255, 255, 255, 0.05);
+    }
+
+    /* Display Area Inner Shadow & Backdrop */
+    .calc-screen-box {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.6);
+    }
+
+    /* Custom Button Ripple and Active States */
+    .calc-btn-item {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .calc-btn-item:active {
+      transform: scale(0.94);
+    }
+
+    .calc-btn-item::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+    }
+
+    .calc-btn-item:active::after {
+      transform: translate(-50%, -50%) scale(2);
+      opacity: 1;
+      transition: 0s;
+    }
+
+    /* Horizontal Scrollbar for Display Expression */
+    .calc-scrollbar::-webkit-scrollbar {
+      height: 4px;
+    }
+    .calc-scrollbar::-webkit-scrollbar-track {
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .calc-scrollbar::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+    }
+  </style>
+
+
+</head>
+<body class="m-0 p-0 bg-slate-950">
+
+ 
+<div id="backBtnContainer"></div>
+
+
+  <!-- Main Calculator App Outer Wrapper Class (No * or Body selector targeting) -->
+  <div class="calc-app-wrapper bg-slate-950 min-h-screen w-full flex items-center justify-center p-4 sm:p-6 relative overflow-hidden">
+    
+    <!-- Ambient Glassmorphism Gradient Background Lights -->
+    <div class="fixed top-1/4 left-1/3 w-80 h-80 bg-indigo-600/20 rounded-full blur-3xl pointer-events-none"></div>
+    <div class="fixed bottom-1/4 right-1/3 w-96 h-96 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
+
+    <!-- Calculator Card Frame -->
+    <div class="calc-card w-full max-w-sm sm:max-w-md rounded-3xl p-5 sm:p-7 relative z-10 text-white">
+      
+      <!-- Top Title Bar -->
+      <div class="flex justify-between items-center mb-4 px-1">
+        <div class="flex items-center gap-2 text-slate-400 font-medium text-xs tracking-wider uppercase">
+          <i class="fa-solid fa-calculator text-indigo-400 text-sm"></i>
+          <span>Precision Calc</span>
+        </div>
+        <div class="text-xs text-slate-500">
+          <i class="fa-solid fa-clock-rotate-left hover:text-slate-300 transition-colors duration-200 cursor-pointer" title="Calculation History"></i>
+        </div>
+      </div>
+
+      <!-- Main Display Screen Container -->
+      <div class="calc-screen-box rounded-2xl p-4 sm:p-5 mb-5 flex flex-col justify-end min-h-[120px] text-right overflow-hidden">
+        <!-- History / Upper Expression Display -->
+        <div id="expression" class="calc-scrollbar text-slate-400 text-sm sm:text-base font-light min-h-[1.5rem] overflow-x-auto whitespace-nowrap tracking-wide mb-1">
+        </div>
+        <!-- Primary Output Input Field -->
+        <input 
+          type="text" 
+          id="screen" 
+          readonly 
+          placeholder="0"
+          class="bg-transparent text-white text-3xl sm:text-4xl font-semibold text-right outline-none w-full tracking-tight placeholder-slate-600 border-none p-0 m-0"
+        />
+      </div>
+
+      <!-- Buttons Grid Layout -->
+      <div class="grid grid-cols-4 gap-2.5 sm:gap-3">
+        
+        <!-- Row 1: Operations & Clear -->
+        <button onclick="clearAll()" class="calc-btn-item bg-red-500/10 hover:bg-red-500/20 text-red-400 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-red-500/20">
+          AC
+        </button>
+        <button onclick="deleteLast()" class="calc-btn-item bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/50">
+          <i class="fa-solid fa-backspace text-base"></i>
+        </button>
+        <button onclick="appendOperator('%')" class="calc-btn-item bg-slate-800/80 hover:bg-slate-700/80 text-indigo-400 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/50">
+          %
+        </button>
+        <button onclick="appendOperator('/')" class="calc-btn-item bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-300 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-indigo-500/30">
+          ÷
+        </button>
+
+        <!-- Row 2: 7, 8, 9, Multiply -->
+        <button onclick="appendNumber('7')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          7
+        </button>
+        <button onclick="appendNumber('8')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          8
+        </button>
+        <button onclick="appendNumber('9')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          9
+        </button>
+        <button onclick="appendOperator('*')" class="calc-btn-item bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-300 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-indigo-500/30">
+          ×
+        </button>
+
+        <!-- Row 3: 4, 5, 6, Subtract -->
+        <button onclick="appendNumber('4')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          4
+        </button>
+        <button onclick="appendNumber('5')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          5
+        </button>
+        <button onclick="appendNumber('6')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          6
+        </button>
+        <button onclick="appendOperator('-')" class="calc-btn-item bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-300 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-indigo-500/30">
+          −
+        </button>
+
+        <!-- Row 4: 1, 2, 3, Add -->
+        <button onclick="appendNumber('1')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          1
+        </button>
+        <button onclick="appendNumber('2')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          2
+        </button>
+        <button onclick="appendNumber('3')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          3
+        </button>
+        <button onclick="appendOperator('+')" class="calc-btn-item bg-indigo-600/30 hover:bg-indigo-600/40 text-indigo-300 font-semibold py-4 rounded-2xl text-lg sm:text-xl border border-indigo-500/30">
+          +
+        </button>
+
+        <!-- Row 5: Sign Toggle, 0, Decimal, Equals -->
+        <button onclick="toggleSign()" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-slate-300 font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          +/−
+        </button>
+        <button onclick="appendNumber('0')" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          0
+        </button>
+        <button onclick="appendDecimal()" class="calc-btn-item bg-slate-800/50 hover:bg-slate-700/60 text-white font-medium py-4 rounded-2xl text-lg sm:text-xl border border-slate-700/30">
+          .
+        </button>
+        <button onclick="calculate()" class="calc-btn-item bg-gradient-to-r from-indigo-500 to-blue-600 hover:from-indigo-600 hover:to-blue-700 text-white font-bold py-4 rounded-2xl text-xl shadow-lg shadow-indigo-500/30 border border-indigo-400/30">
+          =
+        </button>
+
+      </div>
+    </div>
+  </div>
+
+  <script>
+   
+    // Calculator State Initialization
+    let currentInput = '0';
+    let expressionString = '';
+    let shouldResetScreen = false;
+
+    // DOM Elements Reference
+    const screen = document.getElementById('screen');
+    const expressionDisplay = document.getElementById('expression');
+
+    // Display Updater Function
+    function updateDisplay() {
+      screen.value = currentInput;
+      expressionDisplay.innerText = expressionString;
+    }
+
+    // Append Digits
+    function appendNumber(number) {
+      if (currentInput === '0' || shouldResetScreen) {
+        currentInput = number;
+        shouldResetScreen = false;
+      } else {
+        currentInput += number;
+      }
+      updateDisplay();
+    }
+
+    // Append Decimal Point safely per operand
+    function appendDecimal() {
+      if (shouldResetScreen) {
+        currentInput = '0.';
+        shouldResetScreen = false;
+        updateDisplay();
+        return;
+      }
+      
+      const lastOperatorIdx = Math.max(
+        currentInput.lastIndexOf('+'),
+        currentInput.lastIndexOf('-'),
+        currentInput.lastIndexOf('*'),
+        currentInput.lastIndexOf('/')
+      );
+      
+      const currentSegment = lastOperatorIdx === -1 ? currentInput : currentInput.slice(lastOperatorIdx + 1);
+      
+      if (!currentSegment.includes('.')) {
+        currentInput += '.';
+      }
+      updateDisplay();
+    }
+
+    // Append Mathematical Operators
+    function appendOperator(op) {
+      if (shouldResetScreen) {
+        shouldResetScreen = false;
+      }
+
+      const lastChar = currentInput.trim().slice(-1);
+
+      // Percentage Calculation
+      if (op === '%') {
+        try {
+          let val = parseFloat(currentInput);
+          if (!isNaN(val)) {
+            currentInput = (val / 100).toString();
+            expressionString = `${val}% =`;
+          }
+        } catch (e) {
+          currentInput = 'Error';
+        }
+        updateDisplay();
+        return;
+      }
+
+      // Replace trailing operator if hit consecutively
+      if (['+', '-', '*', '/'].includes(lastChar)) {
+        currentInput = currentInput.slice(0, -1) + op;
+      } else {
+        currentInput += op;
+      }
+      
+      updateDisplay();
+    }
+
+    // Toggle Positive / Negative
+    function toggleSign() {
+      if (currentInput === '0' || currentInput === 'Error') return;
+
+      if (currentInput.startsWith('-')) {
+        currentInput = currentInput.slice(1);
+      } else {
+        currentInput = '-' + currentInput;
+      }
+      updateDisplay();
+    }
+
+    // Backspace Functionality
+    function deleteLast() {
+      if (shouldResetScreen) {
+        clearAll();
+        return;
+      }
+
+      if (currentInput.length === 1 || currentInput === 'Error') {
+        currentInput = '0';
+      } else {
+        currentInput = currentInput.slice(0, -1);
+      }
+      updateDisplay();
+    }
+
+    // Clear Screen (AC)
+    function clearAll() {
+      currentInput = '0';
+      expressionString = '';
+      shouldResetScreen = false;
+      updateDisplay();
+    }
+
+    // Evaluate Input Expression
+    function calculate() {
+      if (currentInput === 'Error') return;
+
+      try {
+        let sanitizedExpression = currentInput
+          .replace(/×/g, '*')
+          .replace(/÷/g, '/');
+
+        expressionString = currentInput.replace(/\*/g, '×').replace(/\//g, '÷') + ' =';
+
+        let result = new Function(`return ${sanitizedExpression}`)();
+
+        if (typeof result === 'number' && !isNaN(result)) {
+          if (!Number.isInteger(result)) {
+            result = parseFloat(result.toFixed(8));
+          }
+          currentInput = result.toString();
+        } else {
+          currentInput = 'Error';
+        }
+
+      } catch (error) {
+        currentInput = 'Error';
+      }
+
+      shouldResetScreen = true;
+      updateDisplay();
+    }
+
+    // Keyboard Event Handling
+    document.addEventListener('keydown', (e) => {
+      if ((e.key >= '0' && e.key <= '9') || ['+', '-', '*', '/', '.', '%', '=', 'Enter', 'Backspace', 'Escape'].includes(e.key)) {
+        e.preventDefault();
+      }
+
+      if (e.key >= '0' && e.key <= '9') {
+        appendNumber(e.key);
+      } else if (e.key === '.') {
+        appendDecimal();
+      } else if (e.key === '+') {
+        appendOperator('+');
+      } else if (e.key === '-') {
+        appendOperator('-');
+      } else if (e.key === '*') {
+        appendOperator('*');
+      } else if (e.key === '/') {
+        appendOperator('/');
+      } else if (e.key === '%') {
+        appendOperator('%');
+      } else if (e.key === 'Enter' || e.key === '=') {
+        calculate();
+      } else if (e.key === 'Backspace') {
+        deleteLast();
+      } else if (e.key === 'Escape') {
+        clearAll();
+      }
+    });
+
+    // Initial Display Load
+    updateDisplay();
+  </script>
+
+<script src="./Assets/ArithmeticService.js"></script>
+
+
+<script>
+  const service = new ArithmeticService();
+  service.renderToDiv({
+    pageUrl: "./Assets/BackButton.html",
+    elementId: "backBtnSection",
+    targetDivId: "backBtnContainer",
+    styleId: "back-button-styles",
+  });
+</script>
+
+</body>
+</html>
